@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   【著作權聲明】
-  台語螢幕畫筆 介紹頁 v6（對應擴充功能 1.6.0）— Chrome 擴充功能「台語螢幕畫筆」的安裝與操作說明，並推廣「宗龍的台語課」
+  Chrome 擴充功能介紹頁 v7 —「台語螢幕畫筆」1.6.0 與「螢幕錄影」1.4.0 的安裝與操作說明，並推廣「宗龍的台語課」
   Copyright © 2026 詹宗龍（臺中明道中學）. All rights reserved.
   本網頁之程式碼、版面與教案設計著作權屬詹宗龍所有，僅供非營利之教育教學使用。
   未經著作權人書面授權，不得重製、改作、散布或修改本網頁之全部或一部分。
@@ -13,11 +13,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="詹宗龍（臺中明道中學）">
 <meta name="copyright" content="© 2026 詹宗龍（臺中明道中學）。保留一切權利。">
-<meta name="description" content="台語螢幕畫筆：台語線上教學專用的 Chrome 擴充功能。Alt+Q 在任何網頁上畫重點，臺羅數字調自動轉調符、聲調章、PDF 講義授課；Alt+Shift+S 整頁截圖存成一張長圖。">
-<meta property="og:title" content="台語螢幕畫筆｜Chrome 擴充功能">
-<meta property="og:description" content="Alt+Q 在任何網頁上畫重點：臺羅自動調符、聲調章、雷射筆、聚光燈、PDF 講義，還能整頁截圖。臺中明道中學 詹宗龍 製。">
+<meta name="description" content="老師上課用的兩個 Chrome 擴充功能：台語螢幕畫筆，在網頁上畫重點、標臺羅；螢幕錄影，把畫面、聲音和頭像錄成 MP4 教學影片。">
+<meta property="og:title" content="台語螢幕畫筆・螢幕錄影｜Chrome 擴充功能">
+<meta property="og:description" content="上課畫重點用台語螢幕畫筆，錄教學影片用螢幕錄影。臺中明道中學 詹宗龍 製。">
 <meta property="og:image" content="screenshot-1.png">
-<title>台語螢幕畫筆｜Chrome 擴充功能</title>
+<title>台語螢幕畫筆・螢幕錄影｜Chrome 擴充功能</title>
 <link rel="icon" href="icon128.png">
 <style>
   :root {
@@ -27,7 +27,7 @@
     --radius: 14px;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 103px; }
   body { margin: 0; background: var(--light); color: var(--black); line-height: 1.75;
     font-family: "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif; }
   img { max-width: 100%; height: auto; display: block; }
@@ -52,8 +52,8 @@
   .hero .wrap { display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; }
   .tag { display: inline-block; border: 1px solid var(--yellow); color: var(--yellow); border-radius: 999px;
     padding: 2px 12px; font-size: 14px; letter-spacing: .05em; }
-  .hero h1 { font-size: clamp(36px, 5.4vw, 60px); line-height: 1.2; margin: 14px 0 12px; }
-  .hero h1 em { font-style: normal; color: var(--yellow); }
+  .hero h2 { font-size: clamp(36px, 5.4vw, 60px); line-height: 1.2; margin: 14px 0 12px; }
+  .hero h2 em { font-style: normal; color: var(--yellow); }
   .hero .lead { color: #D6D6D6; font-size: 18px; margin: 0 0 26px; }
   .cta { display: flex; flex-wrap: wrap; gap: 12px; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 12px;
@@ -217,10 +217,54 @@
   footer a { color: var(--yellow); }
   footer .links { display: flex; gap: 18px; flex-wrap: wrap; }
 
+  /* ---------- 兩個擴充功能的分類 ---------- */
+  .brand, .tabs a, .pill, .btn, .subnav a, .more { white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; margin: 0 auto; background: var(--gray); border-radius: 999px; padding: 4px; }
+  .tabs a { display: flex; align-items: center; gap: 8px; color: #DDD; text-decoration: none; font-weight: 700; padding: 5px 16px 5px 6px; border-radius: 999px; }
+  .pill { gap: 0; } .pill i { font-style: normal; white-space: pre; }
+  .tabs img { width: 28px; height: 28px; border-radius: 8px; }
+  .tabs a:hover { color: var(--yellow); }
+  .tabs a[aria-current=true] { background: var(--yellow); color: var(--black); }
+  .subnav { background: #1B1B1B; border-top: 1px solid var(--line); }
+  .nav .subnav nav { margin: 0 auto; justify-content: center; max-width: 1120px; height: 42px; align-items: center; }
+  .hub { background: var(--yellow); padding: 40px 0 44px; }
+  .hub h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.3; margin: 0 0 6px; text-wrap: balance; }
+  .hub .intro { margin: 0 0 24px; font-size: 18px; text-wrap: pretty; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .pcard { background: var(--black); color: var(--white); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; border: 4px solid var(--black); }
+  .pcard[data-on=true] { border-color: var(--white); }
+  .phead { display: flex; gap: 16px; align-items: center; }
+  .phead img { width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 0 0 2px var(--yellow); }
+  .kind { display: inline-block; background: var(--yellow); color: var(--black); font-weight: 800; font-size: 14px; border-radius: 999px; padding: 0 12px; white-space: nowrap; }
+  .pcard h2 { margin: 2px 0 0; font-size: 28px; white-space: nowrap; }
+  .pcard ul { margin: 16px 0 20px; padding: 0; list-style: none; color: #DDD; }
+  .pcard li { padding: 3px 0 3px 22px; position: relative; text-wrap: pretty; }
+  .pcard li::before { content: ""; position: absolute; left: 2px; top: 13px; width: 9px; height: 9px; background: var(--yellow); border-radius: 2px; }
+  .pcard .cta { margin-top: auto; }
+  .pcard .btn { padding: 10px 18px; font-size: 16px; }
+  .btn.wait { background: var(--gray); color: #CCC; border-color: #555; cursor: default; }
+  .btn.wait:hover { transform: none; }
+  .js .panel:not(.show), .js .subnav nav:not(.show) { display: none; }
+  .stage { background: var(--gray); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: flex; justify-content: center; }
+  .stage img { width: auto; max-height: 560px; border-radius: 12px; border: 2px solid var(--yellow); }
+  .ranges { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .ranges div { background: var(--gray); border-radius: 12px; padding: 16px; }
+  .ranges b { display: block; color: var(--yellow); font-size: 18px; white-space: nowrap; }
+  .ranges span { display: block; color: #CFCFCF; font-size: 15px; }
+  .feat p.note { margin: 12px 0 0; color: #666; font-size: 15px; }
+  .step p, .card p, .sub, details p, .hero .lead { text-wrap: pretty; }
+  .feat li, .ranges span, .pcard li, td, .hero .meta, h2 { text-wrap: balance; }
+
   /* ---------- 手機 ---------- */
   @media (max-width: 900px) {
-    .nav nav { display: none; }
+    .subnav, .nav .brand { display: none; }
+    html { scroll-padding-top: 60px; }
+    .nav .wrap { gap: 10px; }
+    .tabs { margin: 0; }
     .nav .pill { margin-left: auto; }
+    .pick { grid-template-columns: 1fr; }
+    .ranges { grid-template-columns: 1fr 1fr; }
+    .hub { padding: 28px 0 32px; }
     .hero .wrap, .try, .feat, .feat.rev, .course .wrap, .two { grid-template-columns: 1fr; gap: 28px; }
     .feat.rev .shot { order: 0; }
     .steps, .grid3, .combo, .vgrid { grid-template-columns: 1fr; gap: 24px; }
@@ -231,7 +275,13 @@
     .hero { padding: 36px 0 52px; }
   }
   @media (max-width: 480px) {
-    .brand span { display: none; }
+    .tabs a { font-size: 14px; padding: 6px 12px; }
+    .tabs img { display: none; }
+    .nav .wrap { padding: 0 10px; gap: 6px; }
+    .nav .pill { padding: 7px 10px; font-size: 14px; }
+    .nav .pill i { display: none; }
+    .pcard { padding: 18px; }
+    .pcard h2 { font-size: 24px; }
     .menu { grid-template-columns: 1fr; }
     .tones { grid-template-columns: repeat(4, 1fr); }
     .btn { width: 100%; justify-content: center; }
@@ -244,8 +294,15 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="icon128.png" alt=""><span>台語螢幕畫筆</span></a>
-    <nav aria-label="頁內導覽">
+    <a class="brand" href="#top"><span>Chrome 擴充功能</span></a>
+    <div class="tabs" role="navigation" aria-label="選擇擴充功能">
+      <a href="#pen" data-p="pen"><img src="icon128.png" alt="">台語螢幕畫筆</a>
+      <a href="#rec" data-p="rec"><img src="rec-icon128.png" alt="">螢幕錄影</a>
+    </div>
+    <a class="pill" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener" aria-label="宗龍的台語課"><i>宗龍的</i>台語課<i> ↗</i></a>
+  </div>
+  <div class="subnav">
+    <nav data-p="pen" aria-label="台語螢幕畫筆導覽">
       <a href="#video">影片介紹</a>
       <a href="#start">安裝與開始</a>
       <a href="#try">試打臺羅</a>
@@ -254,17 +311,45 @@
       <a href="#keys">左手快捷鍵</a>
       <a href="#faq">常見問題</a>
     </nav>
-    <a class="pill" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener">宗龍的台語課 ↗</a>
+    <nav data-p="rec" aria-label="螢幕錄影導覽">
+      <a href="#rec-video">影片介紹</a>
+      <a href="#rec-start">安裝與開始</a>
+      <a href="#rec-range">錄影範圍</a>
+      <a href="#rec-features">功能</a>
+      <a href="#rec-keys">快速鍵</a>
+      <a href="#rec-faq">常見問題</a>
+    </nav>
   </div>
 </header>
 
 <main id="top">
+  <!-- 分類：兩個擴充功能 -->
+  <div class="hub">
+    <div class="wrap">
+      <h1>老師上課的兩個好幫手</h1>
+      <p class="intro">上課時畫重點，用「台語螢幕畫筆」；要錄教學影片，用「螢幕錄影」。兩個都免費。</p>
+      <div class="pick">
+        <div class="pcard" data-p="pen">
+          <div class="phead"><img src="icon128.png" alt=""><div><span class="kind">上課畫重點</span><h2>台語螢幕畫筆</h2></div></div>
+          <ul><li>在任何網頁上圈詞、畫線、打勾</li><li>臺羅數字調自動變調符，一點蓋上變調章</li><li>PDF 講義授課、整頁截圖</li></ul>
+          <div class="cta"><a class="btn primary" href="#pen">看介紹</a><a class="btn ghost" href="https://chromewebstore.google.com/detail/%E5%8F%B0%E8%AA%9E%E8%9E%A2%E5%B9%95%E7%95%AB%E7%AD%86/eidmlamodkcbmbdeipdbkbanaeemighp" target="_blank" rel="noopener">加到 Chrome</a></div>
+        </div>
+        <div class="pcard" data-p="rec">
+          <div class="phead"><img src="rec-icon128.png" alt=""><div><span class="kind">錄教學影片</span><h2>螢幕錄影</h2></div></div>
+          <ul><li>畫面、麥克風、電腦聲音、頭像一次錄好</li><li>頭像浮在網頁上，換分頁也跟著走</li><li>錄完馬上預覽，剪掉頭尾，存成 MP4</li></ul>
+          <div class="cta"><a class="btn primary" href="#rec">看介紹</a><span class="btn wait">商店審查中</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="pen">
   <!-- 主視覺 -->
   <section class="hero">
     <div class="wrap">
       <div>
         <div class="tags"><span class="tag">Chrome 擴充功能・台語線上教學專用</span><a class="new" href="#fullshot"><b>NEW</b>整頁截圖 Alt+Shift+S</a></div>
-        <h1>按 <em>Alt+Q</em>，<br>在任何網頁上<br>畫台語重點</h1>
+        <h2>按 <em>Alt+Q</em>，<br>在任何網頁上<br>畫台語重點</h2>
         <p class="lead">Google 簡報、雲端硬碟、YouTube、電子課本都能畫。打 <span class="tailo">tai5-gi2</span> 自動變成 <span class="tailo" style="color:var(--yellow)">tâi-gí</span>，一點蓋上變調章；再按一次 Alt+Q，網頁完全回到原狀。</p>
         <div class="cta">
           <a class="btn primary" href="https://chromewebstore.google.com/detail/%E5%8F%B0%E8%AA%9E%E8%9E%A2%E5%B9%95%E7%95%AB%E7%AD%86/eidmlamodkcbmbdeipdbkbanaeemighp" target="_blank" rel="noopener">
@@ -494,26 +579,6 @@
     </div>
   </section>
 
-  <!-- 宗龍的台語課 -->
-  <section class="course" id="course">
-    <div class="wrap">
-      <div>
-        <div class="eyebrow">畫筆的好搭檔</div>
-        <h2>宗龍的台語課</h2>
-        <p>臺中明道中學詹宗龍老師的台語教學網站。依課本課次整理線上練習與測驗：課堂上用台語螢幕畫筆畫重點、標聲調，學生回家也能自己聽、自己練。</p>
-        <a class="btn primary" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener">前往「宗龍的台語課」 →</a>
-        <div class="url2">sites.google.com/ms.mingdao.edu.tw/tsiam</div>
-      </div>
-      <div class="menu">
-        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>朗讀點讀筆</b><span>逐句聽課文、看臺羅，跟讀錄音</span></a>
-        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>形音義</b><span>聲母、韻母、聲調配對</span></a>
-        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>咱來餾生份字</b><span>課文生詞複習</span></a>
-        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>選詞塌空</b><span>選對的詞填進句子</span></a>
-        <a class="wide" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><div><b>咱來鬥句</b><span>把詞語排成一句正確的台語</span></div><b aria-hidden="true">↗</b></a>
-      </div>
-    </div>
-  </section>
-
   <!-- 隱私與 FAQ -->
   <section id="faq">
     <div class="wrap two">
@@ -573,19 +638,259 @@
       </div>
     </div>
   </section>
+  </div><!-- /#pen -->
+
+  <!-- ==================== 螢幕錄影 ==================== -->
+  <div class="panel" id="rec">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="tags"><span class="tag">Chrome 擴充功能・錄教學影片</span></div>
+        <h2>錄下螢幕，<br><em>也錄下你</em></h2>
+        <p class="lead">把畫面、麥克風、電腦聲音和攝影機頭像一次錄好，存成 MP4。課文講解、操作示範、作業說明，錄一次，學生回家就能重看。</p>
+        <div class="cta">
+          <span class="btn wait">Chrome 商店審查中</span>
+          <a class="btn ghost" href="#rec-video">看介紹影片</a>
+        </div>
+        <p class="meta">版本 <b>1.4.0</b>・不用註冊・沒有浮水印・<b>影片不會上傳</b></p>
+      </div>
+      <div class="shot" style="border-color:var(--yellow)"><img src="rec-pen.png" alt="錄影中的網頁：右下角浮著圓形頭像，課文上有紅圈與螢光筆，下方是畫筆工具列" width="1192" height="641"></div>
+    </div>
+  </section>
+
+  <section id="rec-video" class="videos">
+    <div class="wrap">
+      <div class="eyebrow">VIDEO</div>
+      <h2>先看影片，馬上上手</h2>
+      <p class="sub">不到兩分鐘看完全部功能，有台語版與華語版，擇一觀看。</p>
+      <div class="vgrid">
+        <div class="vcard">
+          <div class="vframe">
+            <iframe src="https://www.youtube-nocookie.com/embed/4yyLOyTR8Nw?rel=0" title="螢幕錄影紹介(台語版)" loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+          <div class="vcap"><span class="lang">台語版</span><b>螢幕錄影紹介</b><a href="https://www.youtube.com/watch?v=4yyLOyTR8Nw" target="_blank" rel="noopener">YouTube ↗</a></div>
+        </div>
+        <div class="vcard">
+          <div class="vframe">
+            <iframe src="https://www.youtube-nocookie.com/embed/SfzPFdYpTGw?rel=0" title="螢幕錄影介紹(華語版)" loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+          </div>
+          <div class="vcap"><span class="lang">華語版</span><b>螢幕錄影介紹</b><a href="https://www.youtube.com/watch?v=SfzPFdYpTGw" target="_blank" rel="noopener">YouTube ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rec-start">
+    <div class="wrap">
+      <div class="eyebrow">STEP BY STEP</div>
+      <h2>三步驟錄好一支影片</h2>
+      <p class="sub">點工具列的圖示開啟錄影視窗，錄影中再點一次就停止。</p>
+      <div class="steps">
+        <div class="step">
+          <h3>安裝並釘選</h3>
+          <p>目前正在 Chrome 線上應用程式商店<b>審查中</b>，通過後這裡會換成安裝按鈕。</p>
+          <p class="small">裝好後點網址列右邊的拼圖圖示，在「螢幕錄影」旁按圖釘。</p>
+        </div>
+        <div class="step">
+          <h3>選範圍和聲音</h3>
+          <p>選要錄的範圍，勾選麥克風、電腦聲音、攝影機，再按「<b>開始錄影</b>」。</p>
+          <p class="small">第一次使用時，瀏覽器會詢問麥克風和攝影機，請按「允許」。</p>
+        </div>
+        <div class="step">
+          <h3>錄完存檔</h3>
+          <p>按「<b>停止</b>」會自動開啟預覽頁，剪掉頭尾、改好檔名，再按「<b>存到桌面…</b>」。</p>
+          <p class="small">還沒另存的錄影會留在擴充功能裡，移除擴充功能就會一起刪除。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rec-range" class="dark">
+    <div class="wrap">
+      <div class="eyebrow">WHAT TO RECORD</div>
+      <h2>五種錄影範圍，自己選</h2>
+      <p class="sub">每次開始錄影，瀏覽器都會請您親自選畫面，沒有選到的不會被錄進去。</p>
+      <div class="ranges">
+        <div><b>瀏覽器分頁</b><span>只錄一個網頁，最推薦</span></div>
+        <div><b>應用程式視窗</b><span>只錄一個程式</span></div>
+        <div><b>整個螢幕</b><span>切換程式也錄得到</span></div>
+        <div><b>自訂範圍</b><span>拖曳框出要錄的地方</span></div>
+        <div><b>只錄聲音</b><span>存成 M4A 錄音檔</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rec-features">
+    <div class="wrap">
+      <div class="eyebrow">FEATURES</div>
+      <h2>錄影需要的，一個視窗搞定</h2>
+      <p class="sub">從開始錄到存檔，都不用離開瀏覽器。</p>
+
+      <div class="feat">
+        <div class="stage"><img src="rec-setup.png" alt="錄影視窗：選擇錄影範圍、麥克風、電腦聲音與攝影機，下方是開始錄影鈕" width="500" height="721" loading="lazy"></div>
+        <div>
+          <h3>聲音和頭像<br>打勾就會錄</h3>
+          <ul>
+            <li>麥克風和電腦聲音可以一起錄，音量分開調整</li>
+            <li>頭像浮在您操作的網頁上，拖曳移動、滾輪縮放</li>
+            <li>切換分頁時，頭像會跟著過去</li>
+            <li>頭像有圓形、方形、寬形三種</li>
+          </ul>
+          <p class="note">要錄電腦聲音，選畫面時請勾「同時分享音訊」。</p>
+        </div>
+      </div>
+
+      <div class="feat rev">
+        <div class="stage"><img src="rec-live.png" alt="錄影中：顯示時間，有停止、暫停、畫筆、截圖、重錄、取消與浮動控制列按鈕" width="500" height="676" loading="lazy"></div>
+        <div>
+          <h3>講錯了？<br>暫停或重錄都可以</h3>
+          <ul>
+            <li>倒數 3 秒才開始，從容準備</li>
+            <li>暫停想一想，再按繼續</li>
+            <li>按「重錄」馬上重新來，不用再選一次畫面</li>
+            <li>錄影中可以截圖，存成 PNG</li>
+            <li>在網頁上畫重點：六種顏色、螢光筆、自動淡出</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="shot"><img src="rec-crop.png" alt="自訂範圍：黃色框內是要錄的地方，上方可選固定大小" width="1200" height="656" loading="lazy"></div>
+        <div>
+          <h3>只錄<br>您框起來的地方</h3>
+          <ul>
+            <li>拖曳框出範圍，拉四個角調整大小</li>
+            <li>也可以直接選 1920×1080、1280×720 等尺寸</li>
+            <li>框外的內容不會錄進影片</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feat rev">
+        <div class="shot"><img src="rec-result.png" alt="錄影完成頁：左邊預覽影片，右邊改檔名、存檔與修剪頭尾" width="1192" height="688" loading="lazy"></div>
+        <div>
+          <h3>錄完馬上看<br>剪掉頭尾再存檔</h3>
+          <ul>
+            <li>停止後自動開啟預覽</li>
+            <li>選好開頭和結尾，剪成新檔</li>
+            <li>存到桌面，或放進「下載」資料夾</li>
+            <li>存成 MP4，可以直接上傳 YouTube 或 Google Classroom</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rec-keys" class="dark">
+    <div class="wrap">
+      <div class="eyebrow">SHORTCUT KEYS</div>
+      <h2>四組快速鍵</h2>
+      <p class="sub">可以在 <span class="tailo">chrome://extensions/shortcuts</span> 改成自己習慣的按鍵。</p>
+      <div class="ops" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+        <div class="op" style="background:var(--gray)"><div class="k"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>9</kbd></div><span>開啟錄影視窗／停止錄影</span></div>
+        <div class="op" style="background:var(--gray)"><div class="k"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>6</kbd></div><span>暫停／繼續</span></div>
+        <div class="op" style="background:var(--gray)"><div class="k"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>D</kbd></div><span>開始／結束網頁畫筆</span></div>
+        <div class="op" style="background:var(--gray)"><div class="k"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>2</kbd></div><span>錄影中截圖</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="rec-faq">
+    <div class="wrap two">
+      <div>
+        <div class="eyebrow">PRIVACY</div>
+        <h2>影片只留在您的電腦</h2>
+        <table>
+          <thead><tr><th>權限</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>activeTab</code><br><code>scripting</code></td><td>在您操作的分頁上顯示頭像和畫筆，不讀取網頁內容</td></tr>
+            <tr><td><code>storage</code><br><code>unlimitedStorage</code></td><td>在本機保存設定、錄影清單和錄影檔</td></tr>
+            <tr><td><code>downloads</code></td><td>把影片或截圖存到「下載」資料夾</td></tr>
+            <tr><td>選用<br>所有網站</td><td>安裝時不要求。勾選「攝影機」或點擊特效時才會詢問，用來在網頁上顯示頭像和特效</td></tr>
+          </tbody>
+        </table>
+        <div class="assure"><b>不收集、不上傳任何資料。</b>錄影、聲音和截圖都只在您的電腦上處理。<a href="https://cyril-mingdao.github.io/screen-recorder/privacy.html" style="color:var(--yellow)">閱讀隱私權政策</a></div>
+      </div>
+      <div>
+        <div class="eyebrow">FAQ</div>
+        <h2>常見問題</h2>
+        <details><summary>錄好的影片沒有電腦的聲音？</summary><p>選擇分享畫面時，請把視窗裡的「同時分享音訊」打開；錄影視窗的「電腦聲音」也要勾選。</p></details>
+        <details><summary>頭像沒有浮在畫面上？</summary><p>勾選「攝影機」後，瀏覽器詢問能不能存取網頁時請按「允許」。瀏覽器的設定頁、新分頁和其他程式上不會顯示頭像，但頭像仍會錄進影片。</p></details>
+        <details><summary>錄分頁時切到別的分頁，影片會跟著換嗎？</summary><p>不會，影片仍錄原本的分頁。要改錄另一個分頁，請先切過去，再按瀏覽器上方的「改為分享這個分頁」。</p></details>
+        <details><summary>可以在 PowerPoint 上畫重點嗎？</summary><p>畫筆只能畫在網頁上。PowerPoint 的畫面錄得到，要畫重點請用 PowerPoint 自己的畫筆。</p></details>
+        <details><summary>影片不夠順怎麼辦？</summary><p>錄影時請先關掉備份、同步之類的大型工作，並接上電源；優先選「瀏覽器分頁」，也可以在設定裡降低畫質。</p></details>
+        <details><summary>Edge 可以用嗎？</summary><p>可以。Edge 也能從 Chrome 線上應用程式商店安裝擴充功能。</p></details>
+      </div>
+    </div>
+  </section>
+  </div>
+
+  <!-- 宗龍的台語課 -->
+  <section class="course" id="course">
+    <div class="wrap">
+      <div>
+        <div class="eyebrow">上課的好搭檔</div>
+        <h2>宗龍的台語課</h2>
+        <p>臺中明道中學詹宗龍老師的台語教學網站。依課本課次整理線上練習與測驗：課堂上畫重點、標聲調，再把講解錄成影片，學生回家也能自己聽、自己練。</p>
+        <a class="btn primary" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener">前往「宗龍的台語課」 →</a>
+        <div class="url2">sites.google.com/ms.mingdao.edu.tw/tsiam</div>
+      </div>
+      <div class="menu">
+        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>朗讀點讀筆</b><span>逐句聽課文、看臺羅，跟讀錄音</span></a>
+        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>形音義</b><span>聲母、韻母、聲調配對</span></a>
+        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>咱來餾生份字</b><span>課文生詞複習</span></a>
+        <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><b>選詞塌空</b><span>選對的詞填進句子</span></a>
+        <a class="wide" href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener"><div><b>咱來鬥句</b><span>把詞語排成一句正確的台語</span></div><b aria-hidden="true">↗</b></a>
+      </div>
+    </div>
+  </section>
+
 </main>
 
 <footer>
   <div class="wrap">
-    <div>著作權所有 © 2026 詹宗龍（臺中明道中學）・台語螢幕畫筆 Chrome 擴充 v1.6.0</div>
+    <div>著作權所有 © 2026 詹宗龍（臺中明道中學）</div>
     <div class="links">
       <a href="https://sites.google.com/ms.mingdao.edu.tw/tsiam" target="_blank" rel="noopener">宗龍的台語課</a>
-      <a href="privacy.html">隱私權政策</a>
+      <a href="privacy.html">畫筆隱私權政策</a>
+      <a href="https://cyril-mingdao.github.io/screen-recorder/privacy.html">錄影隱私權政策</a>
       <a href="#top">回到頂端 ↑</a>
     </div>
   </div>
 </footer>
 
+<script>
+/* 分類切換：#pen／#rec，以及各分類內的段落網址（例如 #video、#rec-video）都能直接打開 */
+(function () {
+  var root = document.documentElement, names = { pen: "台語螢幕畫筆", rec: "螢幕錄影" }, now = "";
+  root.classList.add("js");
+  function show(id) {
+    if (now === id) return;
+    document.querySelectorAll(".panel").forEach(function (p) {
+      var on = p.id === id;
+      p.classList.toggle("show", on);
+      if (!on && now) p.querySelectorAll("iframe").forEach(function (f) { f.src = f.src; }); // 換分類時停掉影片
+    });
+    document.querySelectorAll(".subnav nav").forEach(function (n) { n.classList.toggle("show", n.dataset.p === id); });
+    document.querySelectorAll(".tabs a").forEach(function (a) { a.setAttribute("aria-current", a.dataset.p === id); });
+    document.querySelectorAll(".pcard").forEach(function (c) { c.dataset.on = c.dataset.p === id; });
+    now = id;
+  }
+  function route() {
+    var h = location.hash.slice(1), el = h && document.getElementById(h), p = el && el.closest(".panel");
+    show(p ? p.id : now || "pen");
+    document.title = (p ? names[p.id] : "台語螢幕畫筆・螢幕錄影") + "｜Chrome 擴充功能";
+    if (p) el.scrollIntoView();
+  }
+  addEventListener("hashchange", route);
+  addEventListener("load", function () { if (location.hash) route(); });
+  route();
+})();
+</script>
 <script>
 /* 臺羅數字調 → 調符（教育部臺灣台語羅馬字拼音方案） */
 (function () {
