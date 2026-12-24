@@ -3,6 +3,9 @@
 由 tailo_chart_orig.png 產生 tailo_chart.png（台語螢幕畫筆「貼上臺羅拼音表」用圖）：
 左欄「合唇音、舌尖音…」由橫躺改成直排正寫；羅馬字的調符（´ ` ^ ¯ ̍）改成紅色。
 著作權所有 (c) 2026 詹宗龍（臺中明道中學）
+本程式是自由軟體，依 GNU Affero 通用公共授權條款 第 3 版（AGPL-3.0-only）授權，可自由使用、修改、散布；
+不附任何擔保。授權全文見同資料夾的 LICENSE。
+SPDX-License-Identifier: AGPL-3.0-only
 用法：python make_tailo_chart.py（需要 Pillow、numpy、scipy）
 """
 import os

@@ -1,6 +1,7 @@
 ﻿# 台語螢幕畫筆 v2（PDF 授課版）：建置環境並打包成單一 exe
 # pymupdf 2.x 會順便裝「版面分析」(onnx 模型)，授課用不到又會讓 exe 開 PDF 失敗，打包時排除
 # 著作權所有 (c) 2026 詹宗龍（臺中明道中學）
+# SPDX-License-Identifier: AGPL-3.0-only
 Set-Location $PSScriptRoot
 if (-not (Test-Path .venv)) {
     python -m venv .venv
