@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   【著作權聲明】
-  Chrome 擴充功能介紹頁 v9 —「台語螢幕畫筆」1.6.0（另有 Windows 單機版 2.10）與「螢幕錄影」1.4.0 的安裝與操作說明，並推廣「宗龍的台語課」
+  Chrome 擴充功能介紹頁 v10 —「台語螢幕畫筆」1.6.0（另有 Windows 單機版 2.10）與「螢幕錄影」1.4.0（另有 Windows 單機版 3）的安裝與操作說明，並推廣「宗龍的台語課」
   Copyright © 2026 詹宗龍（臺中明道中學）. All rights reserved.
   本網頁之程式碼、版面與教案設計著作權屬詹宗龍所有，僅供非營利之教育教學使用。
   未經著作權人書面授權，不得重製、改作、散布或修改本網頁之全部或一部分。
@@ -264,6 +264,7 @@
   .dlcard h3 { margin: 2px 0 0; font-size: 26px; white-space: nowrap; }
   .dlcard .btn { justify-content: center; font-size: 20px; padding: 16px 20px; }
   .dlcard .meta { margin: 14px 0 0; color: #CCC; text-align: center; text-wrap: balance; }
+  .dlcard .src { margin: 6px 0 0; text-align: center; font-size: 15px; } .dlcard .src a { color: var(--yellow); }
   .app table { height: 100%; } .app th { white-space: nowrap; }
   .app ol { margin: 28px 0 0; padding: 0; list-style: none; counter-reset: a; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
   .app li { counter-increment: a; background: var(--white); border-radius: var(--radius); padding: 18px 20px; text-wrap: pretty; }
@@ -332,6 +333,7 @@
     <nav data-p="rec" aria-label="螢幕錄影導覽">
       <a href="#rec-video">影片介紹</a>
       <a href="#rec-start">安裝與開始</a>
+      <a href="#rec-app">單機版下載</a>
       <a href="#rec-range">錄影範圍</a>
       <a href="#rec-features">功能</a>
       <a href="#rec-keys">快速鍵</a>
@@ -355,7 +357,7 @@
         <div class="pcard" data-p="rec">
           <div class="phead"><img src="rec-icon128.png" alt=""><div><span class="kind">錄教學影片</span><h2>螢幕錄影</h2></div></div>
           <ul><li>畫面、麥克風、電腦聲音、頭像一次錄好</li><li>頭像浮在網頁上，換分頁也跟著走</li><li>錄完馬上預覽，剪掉頭尾，存成 MP4</li></ul>
-          <div class="cta"><a class="btn primary" href="#rec">看介紹</a><a class="btn ghost" href="https://chromewebstore.google.com/detail/iafeenfdngflhkdilfalieejfhiccfkf" target="_blank" rel="noopener">加到 Chrome</a></div>
+          <div class="cta"><a class="btn primary" href="#rec">看介紹</a><a class="btn ghost" href="https://chromewebstore.google.com/detail/iafeenfdngflhkdilfalieejfhiccfkf" target="_blank" rel="noopener">加到 Chrome</a><a class="btn ghost" href="screen-recorder-v3.exe" download="螢幕錄影v3.exe">下載單機版</a></div>
         </div>
       </div>
     </div>
@@ -466,6 +468,7 @@
           <div class="phead"><img src="icon128.png" alt=""><div><span class="kind">免安裝・免費</span><h3>台語螢幕畫筆</h3></div></div>
           <a class="btn primary" href="taigi-screen-pen-v2.10.exe" download="台語螢幕畫筆v2.10.exe">下載單機版</a>
           <p class="meta">版本 <b>2.10</b>・Windows 10／11・約 58 MB</p>
+          <p class="src"><a href="https://github.com/cyril-Mingdao/taigi-screen-pen/tree/main/source/taigi-screen-pen-v2.10" target="_blank" rel="noopener">查看原始碼（GitHub）</a></p>
         </div>
         <table>
           <thead><tr><th>比一比</th><th>單機版</th><th>擴充功能</th></tr></thead>
@@ -705,6 +708,7 @@
         <div class="cta">
           <a class="btn primary" href="https://chromewebstore.google.com/detail/iafeenfdngflhkdilfalieejfhiccfkf" target="_blank" rel="noopener">免費加到 Chrome</a>
           <a class="btn ghost" href="#rec-video">看介紹影片</a>
+          <a class="btn ghost" href="screen-recorder-v3.exe" download="螢幕錄影v3.exe">下載 Windows 單機版</a>
         </div>
         <p class="meta">版本 <b>1.4.0</b>・不用註冊・沒有浮水印・<b>影片不會上傳</b></p>
       </div>
@@ -760,6 +764,37 @@
           <p class="small">還沒另存的錄影會留在擴充功能裡，移除擴充功能就會一起刪除。</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 螢幕錄影單機版 -->
+  <section id="rec-app" class="app">
+    <div class="wrap">
+      <div class="eyebrow">FOR WINDOWS</div>
+      <h2>單機版：不開瀏覽器也能錄</h2>
+      <p class="sub">PowerPoint、Word 或任何程式的畫面都能錄，錄影中還能直接在桌面上畫重點。</p>
+      <div class="appbox">
+        <div class="dlcard">
+          <div class="phead"><img src="rec-icon128.png" alt=""><div><span class="kind">免安裝・免費</span><h3>螢幕錄影</h3></div></div>
+          <a class="btn primary" href="screen-recorder-v3.exe" download="螢幕錄影v3.exe">下載單機版</a>
+          <p class="meta">版本 <b>3</b>・Windows 10／11・約 78 MB</p>
+        </div>
+        <table>
+          <thead><tr><th>比一比</th><th>單機版</th><th>擴充功能</th></tr></thead>
+          <tbody>
+            <tr><td>要開瀏覽器嗎</td><td>不用</td><td>要</td></tr>
+            <tr><td>畫筆畫在哪裡</td><td>整個桌面</td><td>瀏覽器網頁</td></tr>
+            <tr><td>麥克風、電腦聲音</td><td>有</td><td>有</td></tr>
+            <tr><td>頭像、剪頭尾</td><td>有</td><td>有</td></tr>
+            <tr><td>更新方式</td><td>重新下載</td><td>自動更新</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ol>
+        <li><b>下載後點兩下</b>錄影視窗會打開，選好範圍、麥克風和攝影機。</li>
+        <li><b>第一次的提醒</b>Windows 若顯示「已保護您的電腦」，是因為程式沒有數位簽章。確認是從本頁下載的，按「其他資訊」→「仍要執行」。</li>
+        <li><b>按 F2 開始錄</b>再按一次 F2 停止，F3 暫停。影片會自動存到桌面。</li>
+      </ol>
     </div>
   </section>
 
@@ -875,7 +910,7 @@
         <details><summary>錄好的影片沒有電腦的聲音？</summary><p>選擇分享畫面時，請把視窗裡的「同時分享音訊」打開；錄影視窗的「電腦聲音」也要勾選。</p></details>
         <details><summary>頭像沒有浮在畫面上？</summary><p>勾選「攝影機」後，瀏覽器詢問能不能存取網頁時請按「允許」。瀏覽器的設定頁、新分頁和其他程式上不會顯示頭像，但頭像仍會錄進影片。</p></details>
         <details><summary>錄分頁時切到別的分頁，影片會跟著換嗎？</summary><p>不會，影片仍錄原本的分頁。要改錄另一個分頁，請先切過去，再按瀏覽器上方的「改為分享這個分頁」。</p></details>
-        <details><summary>可以在 PowerPoint 上畫重點嗎？</summary><p>畫筆只能畫在網頁上。PowerPoint 的畫面錄得到，要畫重點請用 PowerPoint 自己的畫筆。</p></details>
+        <details><summary>可以在 PowerPoint 上畫重點嗎？</summary><p>擴充功能的畫筆只能畫在網頁上。要在 PowerPoint 上畫重點，請<a href="#rec-app">下載單機版</a>，錄影中可以直接畫在桌面上。</p></details>
         <details><summary>影片不夠順怎麼辦？</summary><p>錄影時請先關掉備份、同步之類的大型工作，並接上電源；優先選「瀏覽器分頁」，也可以在設定裡降低畫質。</p></details>
         <details><summary>Edge 可以用嗎？</summary><p>可以。Edge 也能從 Chrome 線上應用程式商店安裝擴充功能。</p></details>
       </div>
