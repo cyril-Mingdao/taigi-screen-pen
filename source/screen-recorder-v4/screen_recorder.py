@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-螢幕錄影 v3 —— 有錄影框、熱鍵、截圖、攝影機泡泡、倒數、浮動控制列、
+螢幕錄影 v4 —— 有錄影框、熱鍵、截圖、攝影機泡泡、倒數、浮動控制列、
 錄影中畫筆、錄完預覽修剪的 Windows 單檔螢幕錄影程式。
 
 著作權所有 (c) 2026 詹宗龍（臺中明道中學）
@@ -45,7 +45,7 @@ except Exception:  # 沒有音訊裝置時仍可錄純畫面
     sc = None
 
 APP_NAME = "螢幕錄影"
-APP_VER = "v3"
+APP_VER = "v4"
 COPYRIGHT = "© 2026 詹宗龍（臺中明道中學）"
 
 BLACK, YELLOW, WHITE = "#111111", "#FFD400", "#FFFFFF"
@@ -466,6 +466,9 @@ def encoder_ok(name, w, h, fps):
         return False
 
 
+AUDIO_NAME = {"mic": "麥克風", "sys": "電腦聲音"}
+
+
 class AudioSource:
     def __init__(self, device, gain=1.0, keepalive=None, label=""):
         self.dev, self.gain, self.keepalive, self.label = device, gain, keepalive, label
@@ -476,6 +479,31 @@ class AudioSource:
         self.stop_ev = threading.Event()
         self.err = None
         self.level = 0.0
+        self.peak = 0.0         # 上次讀取後的最大音量
+        self.muted = False      # 錄影中關掉：裝置照常收音，但不寫進影片
+        self._g = gain          # 目前實際套用的音量（切換時淡入淡出，避免爆音）
+
+    def pop_peak(self):
+        p, self.peak = self.peak, 0.0
+        return p
+
+    def mix(self, k):
+        g = 0.0 if self.muted else self.gain
+        d = self.take(k)
+        if g != self._g:
+            d = d * np.linspace(self._g, g, k, dtype=np.float32)[:, None]
+            self._g = g
+        else:
+            d = d * g
+        return d
+
+    def prefill(self, k):
+        """錄到一半才打開的裝置：補上前面的空白，聲音和畫面才對得準。"""
+        with self.lock:
+            self.buf.clear()
+            self.n = max(0, k)
+            if k > 0:
+                self.buf.append(np.zeros((k, 2), np.float32))
 
     def start(self):
         threading.Thread(target=self._run, daemon=True).start()
@@ -508,6 +536,7 @@ class AudioSource:
                         d = d[:, :2]
                     d = d.astype(np.float32)
                     self.level = float(np.abs(d).max()) if len(d) else 0.0
+                    self.peak = max(self.peak, self.level)
                     with self.lock:
                         self.buf.append(d)
                         self.n += len(d)
@@ -565,6 +594,8 @@ class Recorder(QObject):
         self.error = ""
         self.sources = []
         self.audio_warn = []
+        self.pending = []       # 錄影中才打開、還沒接上的音源
+        self.gaps = []          # 錄影中關掉聲音的時段 [名稱, 起, 迄]
         self.dropped = 0
         self.threads = []
         self.vs = self.as_ = None
@@ -595,10 +626,52 @@ class Recorder(QObject):
             return 0
 
     def mic_level(self):
-        for s in self.sources:
-            if s.label == "mic":
-                return s.level
-        return 0.0
+        s = self.source("mic")
+        return s.level if s and not s.muted else 0.0
+
+    # ---- 錄影中的聲音開關
+    def source(self, label):
+        return next((s for s in self.sources + self.pending if s.label == label and s.err is None), None)
+
+    def is_live(self, label):
+        s = self.source(label)
+        return bool(s and not s.muted)
+
+    def _open_source(self, label):
+        cfg = self.cfg
+        if sc is None:
+            raise RuntimeError("找不到音訊模組")
+        if label == "mic":
+            m = find_mic(cfg["mic"])
+            if m is None:
+                raise RuntimeError("找不到麥克風")
+            return AudioSource(m, cfg["mic_gain"] / 100, label="mic")
+        spk = sc.default_speaker()
+        lb = sc.get_microphone(id=str(spk.name), include_loopback=True)
+        return AudioSource(lb, cfg["sys_gain"] / 100, keepalive=spk, label="sys")
+
+    def set_live(self, label, on):
+        """只影響這一次錄影，不改設定。裝置開不了時丟出例外。"""
+        s = self.source(label)
+        if on and s is None:
+            s = self._open_source(label)
+            s._g = 0.0
+            s.start()
+            self.pending.append(s)
+        if s is not None:
+            s.muted = not on
+        t = self.elapsed()
+        g = next((x for x in self.gaps if x[0] == label and x[2] is None), None)
+        if on and g:
+            g[2] = t
+        elif not on and not g:
+            self.gaps.append([label, t, None])
+
+    def gap_note(self):
+        end = self.elapsed()
+        r = ["%s %s～%s" % (AUDIO_NAME[k], fmt_time(a), fmt_time(end if b is None else b))
+             for k, a, b in self.gaps if (end if b is None else b) - a >= 1]
+        return "錄影中關掉過聲音：" + "、".join(r) if r else ""
 
     # ---- 開始
     def start(self):
@@ -616,16 +689,13 @@ class Recorder(QObject):
             self.audio_warn.append("找不到音訊模組，這次只錄畫面")
         if sc is not None:
             if cfg["mic_on"]:
-                m = find_mic(cfg["mic"])
-                if m is not None:
-                    self.sources.append(AudioSource(m, cfg["mic_gain"] / 100, label="mic"))
-                else:
-                    self.audio_warn.append("找不到麥克風")
+                try:
+                    self.sources.append(self._open_source("mic"))
+                except Exception as e:
+                    self.audio_warn.append(str(e))
             if cfg["sys_on"]:
                 try:
-                    spk = sc.default_speaker()
-                    lb = sc.get_microphone(id=str(spk.name), include_loopback=True)
-                    self.sources.append(AudioSource(lb, cfg["sys_gain"] / 100, keepalive=spk, label="sys"))
+                    self.sources.append(self._open_source("sys"))
                 except Exception as e:
                     self.audio_warn.append("無法錄電腦聲音（%s）" % e)
         if not self.rect and not self.sources:
@@ -646,7 +716,7 @@ class Recorder(QObject):
                     vs.bit_rate = br
                 self.vs = vs
                 self.encoder = enc
-            if self.sources:
+            if True:  # 一律有音軌，錄到一半才打開聲音也接得上
                 a = self.out.add_stream("aac", rate=SR)
                 a.layout = "stereo"
                 a.bit_rate = 160000
@@ -750,11 +820,16 @@ class Recorder(QObject):
             while True:
                 stopping = self.stop_ev.is_set()
                 t = self.elapsed()
+                for s in [s for s in self.pending if s.ready.is_set()]:
+                    if s.err is None:
+                        s.prefill(int(t * SR) - written)
+                    self.sources = self.sources + [s]   # 開失敗的也留著，介面才會提醒
+                    self.pending.remove(s)
                 target = int(t * SR) if (stopping or self.paused) else int((t - LAG) * SR)
                 while written + ABLOCK <= target:
                     mix = np.zeros((ABLOCK, 2), np.float32)
                     for s in self.sources:
-                        mix += s.take(ABLOCK) * s.gain
+                        mix += s.mix(ABLOCK)
                     np.clip(mix, -1.0, 1.0, out=mix)
                     fr = av.AudioFrame.from_ndarray(np.ascontiguousarray(mix.T), format="fltp",
                                                     layout="stereo")
@@ -797,7 +872,7 @@ class Recorder(QObject):
         self.stop_ev.set()
         for t in self.threads:
             t.join(10)
-        for s in self.sources:
+        for s in self.sources + self.pending:
             s.stop()
         try:
             with self.lock:
@@ -999,7 +1074,10 @@ def glyph_icon(name, color=WHITE, size=32):
         f = QFont(icon_family())
         f.setPixelSize(int(size * 1.25))
         p.setFont(f)
-        p.drawText(pm.rect(), Qt.AlignCenter, G.get(name, "?"))
+        p.drawText(pm.rect(), Qt.AlignCenter, G.get(name.replace("_off", ""), "?"))
+        if name.endswith("_off"):
+            p.setPen(QPen(QColor(color), size * 0.18, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(QPointF(size * 0.35, size * 0.35), QPointF(size * 1.65, size * 1.65))
     p.end()
     pm.setDevicePixelRatio(2)
     return QIcon(pm)
@@ -1132,6 +1210,92 @@ class Toast(QWidget):
 def QFontMetricsWidth(font, text):
     from PySide6.QtGui import QFontMetrics
     return QFontMetrics(font).horizontalAdvance(text)
+
+
+class AskBox(QWidget):
+    """錄影中的提示框：不搶鍵盤（簡報、打字不受影響）、不會被錄進影片、不擋其他按鈕。
+    預設不變更：0.6 秒內不收「確定」，防連點；10 秒沒按就維持原樣。"""
+    current = None
+
+    def __init__(self, title, text, yes, no, on_yes, near=None):
+        super().__init__(None, Qt.FramelessWindowHint | Qt.Tool | Qt.WindowStaysOnTopHint |
+                         Qt.WindowDoesNotAcceptFocus)
+        AskBox.dismiss()
+        AskBox.current = self
+        self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.on_yes, self.no, self.left = on_yes, no, 10
+        v = QVBoxLayout(self)
+        v.setContentsMargins(24, 18, 24, 18)
+        v.setSpacing(8)
+        t = QLabel(title)
+        t.setStyleSheet(f"color:{YELLOW}; font-size:19px; font-weight:bold;")
+        d = QLabel(text)
+        d.setStyleSheet("font-size:15px;")
+        for w in (t, d):
+            w.setAlignment(Qt.AlignCenter)
+            v.addWidget(w)
+        v.addSpacing(6)
+        h = QHBoxLayout()
+        h.setSpacing(10)
+        self.b_no = QPushButton()
+        self.b_no.setObjectName("primary")
+        self.b_no.clicked.connect(self.close)
+        self.b_yes = QPushButton(yes)
+        self.b_yes.setEnabled(False)
+        self.b_yes.clicked.connect(self._yes)
+        for b in (self.b_no, self.b_yes):
+            b.setMinimumSize(150, 40)
+            h.addWidget(b)
+        v.addLayout(h)
+        QTimer.singleShot(600, self, lambda: self.b_yes.setEnabled(True))
+        self.timer = QTimer(self, interval=1000, timeout=self._count)
+        self.timer.start()
+        self._count()
+        self.adjustSize()
+        g = (near.screen() if near else QGuiApplication.primaryScreen()).availableGeometry()
+        c = near.frameGeometry() if near else g
+        x = min(max(g.left() + 8, c.center().x() - self.width() // 2), g.right() - self.width() - 8)
+        y = c.top() - self.height() - 10
+        if y < g.top() + 8:
+            y = min(c.bottom() + 10, g.bottom() - self.height() - 8)
+        self.move(x, y)
+        self.show()
+        self.raise_()
+
+    @staticmethod
+    def dismiss():
+        if AskBox.current is not None:
+            AskBox.current.close()
+
+    def _count(self):
+        if self.left <= 0:
+            self.close()
+            return
+        self.b_no.setText("%s（%d）" % (self.no, self.left))
+        self.left -= 1
+
+    def _yes(self):
+        fn = self.on_yes
+        self.close()
+        fn()
+
+    def showEvent(self, e):
+        exclude_from_capture(self)
+
+    def closeEvent(self, e):
+        self.timer.stop()
+        if AskBox.current is self:
+            AskBox.current = None
+        e.accept()
+
+    def paintEvent(self, e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor(YELLOW), 3))
+        p.setBrush(QColor(17, 17, 17, 250))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(2, 2, -2, -2), 16, 16)
 
 
 class SelectOverlay(QWidget):
@@ -1738,6 +1902,7 @@ class ControlBar(QWidget):
             QToolButton:checked {{ background: {YELLOW}; color: {BLACK}; }}
             QToolButton#stop {{ background: {RED}; }}
             QToolButton#stop:hover {{ background: #ff5a55; }}
+            QToolButton[muted="true"] {{ background: {RED}; }}
             QLabel {{ color: {WHITE}; font-weight: bold; font-size: 15px; background: transparent; }}
             QPushButton {{ border: 2px solid #444; border-radius: 11px; min-width: 18px; max-width: 18px;
                            min-height: 18px; max-height: 18px; padding: 0; }}
@@ -1778,6 +1943,14 @@ class ControlBar(QWidget):
             self.btns[key] = b
             row.addWidget(b)
             return b
+        tb("mic", "mic", "麥克風")
+        tb("sys", "speaker", "電腦聲音")
+        gap = QFrame()   # 靜音時按鈕也是紅色，要和「停止」隔開，免得按錯
+        gap.setFixedSize(1, 26)
+        gap.setStyleSheet(f"background:{GRAY};")
+        row.addSpacing(8)
+        row.addWidget(gap)
+        row.addSpacing(8)
         tb("stop", "stop", "停止並儲存", obj="stop")
         tb("pause", "pause", "暫停／繼續")
         tb("restart", "restart", "重新錄製（捨棄目前內容）")
@@ -1833,6 +2006,15 @@ class ControlBar(QWidget):
             on = self.dot.property("on") is not True
             self.dot.setProperty("on", on)
             self.dot.setStyleSheet("color:%s; font-size:16px;" % (RED if on else "#5a1d1b"))
+
+    def set_audio(self, mic, sys_):
+        for key, icon, on in (("mic", "mic", mic), ("sys", "speaker", sys_)):
+            b = self.btns[key]
+            b.setIcon(glyph_icon(icon if on else icon + "_off", WHITE, 20))
+            b.setProperty("muted", not on)
+            b.setToolTip("%s：%s（按一下切換）" % (AUDIO_NAME[key], "開" if on else "關"))
+            b.style().unpolish(b)
+            b.style().polish(b)
 
     def set_paused(self, p):
         self.paused = p
@@ -1986,7 +2168,7 @@ class FinishDialog(QDialog):
     """錄完的預覽視窗：拖曳時間軸預覽、改名、複製、修剪、刪除。"""
     changed = Signal()
 
-    def __init__(self, path, parent=None):
+    def __init__(self, path, parent=None, note=""):
         super().__init__(parent)
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.path = path
@@ -2004,6 +2186,11 @@ class FinishDialog(QDialog):
         head = QLabel("✓ 錄影完成")
         head.setObjectName("title")
         v.addWidget(head)
+        if note:
+            n = QLabel(note)
+            n.setWordWrap(True)
+            n.setStyleSheet(f"background:{YELLOW}; color:{BLACK}; font-weight:bold; border-radius:8px; padding:6px 10px;")
+            v.addWidget(n)
         self.view = QLabel()
         self.view.setAlignment(Qt.AlignCenter)
         self.view.setMinimumHeight(330)
@@ -2202,8 +2389,8 @@ class FinishDialog(QDialog):
         self.close()
 
     @staticmethod
-    def open_for(path, parent):
-        d = FinishDialog(path, parent)
+    def open_for(path, parent, note=""):
+        d = FinishDialog(path, parent, note)
         if parent is not None and hasattr(parent, "refresh_recent"):
             d.changed.connect(parent.refresh_recent)
         d.show()
@@ -2479,11 +2666,77 @@ class MainWindow(QWidget):
             self._update_status_idle()
 
     def _audio_changed(self, *_):
+        if self.rec:   # 錄影中：先問再切換，而且只管這一次，不改設定
+            for k, box in (("mic", self.mic_on), ("sys", self.sys_on)):
+                if box.isChecked() != self.rec.is_live(k):
+                    self._sync_audio()
+                    self.ask_audio(k, self)
+                    return
+            return
         self.cfg["mic_on"] = self.mic_on.isChecked()
         self.cfg["mic"] = self.mic.currentData() or ""
         self.cfg["sys_on"] = self.sys_on.isChecked()
         self.mic.setEnabled(self.mic_on.isChecked())
         self.cfg.save()
+
+    def ask_audio(self, k, near):
+        r = self.rec
+        if not r or r._frozen is not None:
+            return
+        on, other = not r.is_live(k), r.is_live("sys" if k == "mic" else "mic")
+        if on:
+            t = "打開後，你和旁邊的聲音都會錄進去。" if k == "mic" else "打開後，電腦播放的聲音會錄進去。"
+        elif not other:
+            t = "兩種聲音都關掉，接下來會完全沒有聲音。"
+        else:
+            t = "關掉後，你講的話不會錄進去。" if k == "mic" else "關掉後，電腦播放的聲音不會錄進去。"
+        verb = "打開" if on else "關掉"
+        AskBox("正在錄影，要%s%s嗎？" % (verb, AUDIO_NAME[k]), t, verb, "不要變更",
+               lambda: self._set_audio(r, k, on), near)
+
+    def _set_audio(self, r, k, on):
+        if self.rec is not r or r._frozen is not None:
+            return
+        try:
+            r.set_live(k, on)
+        except Exception as e:
+            Toast("%s沒有打開：%s" % (AUDIO_NAME[k], e), self.bar.screen())
+        self.voice = self.hush = 0
+        self.told.discard("voice")
+        self._sync_audio()
+
+    def _sync_audio(self):
+        r = self.rec
+        for k, box in (("mic", self.mic_on), ("sys", self.sys_on)):
+            box.blockSignals(True)
+            box.setChecked(r.is_live(k) if r else bool(self.cfg[k + "_on"]))
+            box.blockSignals(False)
+        self.mic.setEnabled(not r and self.mic_on.isChecked())
+        if r:
+            self.bar.set_audio(r.is_live("mic"), r.is_live("sys"))
+
+    def _watch_audio(self, r):
+        """麥克風關著卻一直講話、開著卻沒聲音、裝置中途斷線：各提醒一次。"""
+        for s in r.sources + r.pending:
+            if s.err is not None and id(s) not in self.told:
+                self.told.add(id(s))
+                r.audio_warn.append("%s起%s中斷" % (fmt_time(r.elapsed()), AUDIO_NAME[s.label]))
+                Toast("%s中斷了，聲音沒有錄進去" % AUDIO_NAME[s.label], self.bar.screen())
+                self._sync_audio()
+        m, y = r.source("mic"), r.source("sys")
+        mp, yp = (m.pop_peak() if m else 0.0), (y.pop_peak() if y else 0.0)
+        if m is None or r.paused:
+            return
+        if m.muted:
+            self.voice = self.voice + 1 if mp > 0.05 and yp < 0.01 else max(0, self.voice - 0.5)
+            if self.voice >= 7 and "voice" not in self.told:
+                self.told.add("voice")
+                Toast("麥克風還關著，你講的話沒有錄進去", self.bar.screen())
+        else:
+            self.hush = self.hush + 1 if mp < 0.0005 else 0
+            if self.hush >= 80 and "hush" not in self.told:
+                self.told.add("hush")
+                Toast("20 秒沒收到麥克風的聲音，請檢查麥克風", self.bar.screen())
 
     def _cam_changed(self, *_):
         self.cfg["cam"] = self.cam.currentData() or ""
@@ -2645,6 +2898,8 @@ class MainWindow(QWidget):
         rec.finished.connect(self._rec_finished)
         self.rec = rec
         self.restart_after = False
+        self.voice, self.hush, self.told = 0, 0, set()
+        self._sync_audio()
         scr = self.rect_screen(rect)
         self.bar.set_paused(False)
         self.bar.btns["cam"].setChecked(bool(self.bubble and self.bubble.isVisible()))
@@ -2664,6 +2919,8 @@ class MainWindow(QWidget):
         self.tray_rec.setText("停止錄影")
         self.tick.start()
         self._tick()
+        if not rec.is_live("mic"):
+            Toast("麥克風關著，不會錄到你的聲音" if rec.is_live("sys") else "現在沒有錄任何聲音", scr)
 
     def toggle_pause(self):
         if not self.rec:
@@ -2682,6 +2939,7 @@ class MainWindow(QWidget):
         if not self.rec:
             return
         self.tick.stop()
+        AskBox.dismiss()
         self.status.setText("取消中…" if cancel else "儲存中…")
         self.bar.time.setText("儲存中…")
         for b in self.bar.btns.values():
@@ -2690,7 +2948,10 @@ class MainWindow(QWidget):
         self.rec.stop(cancel)
 
     def _rec_finished(self, path, err):
+        note = self.rec.gap_note() if self.rec else ""
         self.rec = None
+        AskBox.dismiss()
+        self._sync_audio()
         self.bar.hide()
         for b in self.bar.btns.values():
             b.setEnabled(True)
@@ -2716,11 +2977,15 @@ class MainWindow(QWidget):
             QMessageBox.warning(self, "錄影發生問題", err + ("\n\n已盡量保存的檔案：" + path if path else ""))
         if path:
             self.refresh_recent()
-            FinishDialog.open_for(path, self)
+            FinishDialog.open_for(path, self, note)
 
     def _tick(self):
         r = self.rec
         if not r:
+            return
+        self._watch_audio(r)
+        if r.error and r._frozen is None:   # 錄影自己中斷了（例如磁碟滿）：馬上收尾存檔，不要讓人以為還在錄
+            self.stop_record()
             return
         t = fmt_time(r.elapsed())
         txt = ("⏸ 暫停　" if r.paused else "") + t
@@ -2737,12 +3002,11 @@ class MainWindow(QWidget):
         elif key == "pause":
             self.toggle_pause()
         elif key == "restart":
-            if QMessageBox.question(self.bar, "重新錄製", "要捨棄目前的錄影，重新開始嗎？") == QMessageBox.Yes:
-                self.restart_after = True
-                self.stop_record(cancel=True)
+            self.ask_drop(True)
         elif key == "delete":
-            if QMessageBox.question(self.bar, "取消錄影", "要取消並刪除目前的錄影嗎？") == QMessageBox.Yes:
-                self.stop_record(cancel=True)
+            self.ask_drop(False)
+        elif key in ("mic", "sys"):
+            self.ask_audio(key, self.bar)
         elif key == "draw":
             self.toggle_draw()
         elif key == "cam":
@@ -2763,6 +3027,18 @@ class MainWindow(QWidget):
                 self.draw.undo()
             elif key == "clear":
                 self.draw.clear()
+
+    def ask_drop(self, again):
+        r = self.rec
+        if not r:
+            return
+
+        def go():
+            if self.rec is r and r._frozen is None:
+                self.restart_after = again
+                self.stop_record(cancel=True)
+        AskBox("要捨棄目前的錄影，重新開始嗎？" if again else "要取消並刪除目前的錄影嗎？",
+               "已經錄了 %s，刪除後不能復原。" % fmt_time(r.elapsed()), "重錄" if again else "刪除", "繼續錄影", go, self.bar)
 
     # ---------- 畫筆
     def toggle_draw(self):
@@ -2991,7 +3267,7 @@ def main():
         _selftest(float(sys.argv[2]), sys.argv[3])
         return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Mingdao.ScreenRecorder.v3")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Mingdao.ScreenRecorder.v4")
     except Exception:
         pass
     av.logging.set_level(av.logging.ERROR)
