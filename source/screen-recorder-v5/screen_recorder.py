@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-螢幕錄影 v4 —— 有錄影框、熱鍵、截圖、攝影機泡泡、倒數、浮動控制列、
+螢幕錄影 v5 —— 有錄影框、熱鍵、截圖、攝影機泡泡、倒數、浮動控制列、
 錄影中畫筆、錄完預覽修剪的 Windows 單檔螢幕錄影程式。
 
 著作權所有 (c) 2026 詹宗龍（臺中明道中學）
@@ -45,7 +45,7 @@ except Exception:  # 沒有音訊裝置時仍可錄純畫面
     sc = None
 
 APP_NAME = "螢幕錄影"
-APP_VER = "v4"
+APP_VER = "v5"
 COPYRIGHT = "© 2026 詹宗龍（臺中明道中學）"
 
 BLACK, YELLOW, WHITE = "#111111", "#FFD400", "#FFFFFF"
@@ -596,6 +596,8 @@ class Recorder(QObject):
         self.audio_warn = []
         self.pending = []       # 錄影中才打開、還沒接上的音源
         self.gaps = []          # 錄影中關掉聲音的時段 [名稱, 起, 迄]
+        self.fx = {"clicks": bool(cfg["clicks"]), "halo": bool(cfg["halo"])}   # 錄影中可切換，只管這一次
+        self.cam0 = False       # 開始錄影時攝影機泡泡有沒有開
         self.dropped = 0
         self.threads = []
         self.vs = self.as_ = None
@@ -756,7 +758,7 @@ class Recorder(QObject):
     # ---- 影像
     def _cap_loop(self):
         try:
-            g = GdiGrabber(self.rect, self.cfg["cursor"], self.cfg["clicks"], self.cfg["halo"])
+            g = GdiGrabber(self.rect, self.cfg["cursor"], self.fx["clicks"], self.fx["halo"])
         except Exception as e:
             self._fail(e)
             self.q.put(None)
@@ -772,6 +774,7 @@ class Recorder(QObject):
                     continue
                 pts = int(self.elapsed() * self.fps)
                 if pts > last:
+                    g.clicks, g.halo = self.fx["clicks"], self.fx["halo"]
                     img = g.grab()
                     try:
                         self.q.put_nowait((pts, img))
@@ -1069,6 +1072,21 @@ def glyph_icon(name, color=WHITE, size=32):
         p.setBrush(QColor(RED))
         r = size * 0.62
         p.drawEllipse(QPointF(size, size), r, r)
+    elif name in ("clicks", "halo"):   # 點擊特效＝兩圈漣漪；光暈＝游標後面一團光
+        c = QColor(color)
+        if name == "clicks":
+            p.setPen(QPen(c, size * 0.16))
+            p.drawEllipse(QPointF(size, size), size * 0.7, size * 0.7)
+            p.setPen(Qt.NoPen)
+            p.setBrush(c)
+            p.drawEllipse(QPointF(size, size), size * 0.28, size * 0.28)
+        else:
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(c.red(), c.green(), c.blue(), 95))
+            p.drawEllipse(QPointF(size, size), size * 0.85, size * 0.85)
+            p.setBrush(c)
+            p.drawPolygon([QPointF(size * x, size * y) for x, y in
+                           ((0.72, 0.5), (0.72, 1.4), (0.94, 1.2), (1.12, 1.55), (1.28, 1.47), (1.12, 1.13), (1.4, 1.1))])
     else:
         p.setPen(QColor(color))
         f = QFont(icon_family())
@@ -1933,7 +1951,10 @@ class ControlBar(QWidget):
 
         def tb(key, icon, tip, checkable=False, obj=None):
             b = QToolButton()
-            b.setIcon(glyph_icon(icon, WHITE, 20))
+            ic = glyph_icon(icon, WHITE, 20)
+            if checkable:   # 打開時黃底配黑圖示
+                ic.addPixmap(glyph_icon(icon, BLACK, 20).pixmap(40, 40), QIcon.Normal, QIcon.On)
+            b.setIcon(ic)
             b.setIconSize(QSize(20, 20))
             b.setToolTip(tip)
             b.setCheckable(checkable)
@@ -1960,7 +1981,9 @@ class ControlBar(QWidget):
         sep.setStyleSheet(f"background:{GRAY};")
         row.addWidget(sep)
         tb("draw", "pen", "畫筆（Esc 結束）", checkable=True)
-        tb("cam", "cam", "攝影機泡泡", checkable=True)
+        tb("cam", "cam", "攝影機頭像", checkable=True)
+        tb("clicks", "clicks", "點擊特效", checkable=True)
+        tb("halo", "halo", "游標光暈", checkable=True)
         tb("shot", "shot", "截圖")
         v.addLayout(row)
         # 畫筆工具列
@@ -2015,6 +2038,12 @@ class ControlBar(QWidget):
             b.setToolTip("%s：%s（按一下切換）" % (AUDIO_NAME[key], "開" if on else "關"))
             b.style().unpolish(b)
             b.style().polish(b)
+
+    def set_fx(self, fx, on):
+        for k, t in (("clicks", "點擊特效"), ("halo", "游標光暈")):
+            self.btns[k].setEnabled(on)
+            self.btns[k].setChecked(on and fx[k])
+            self.btns[k].setToolTip("%s：%s（按一下切換）" % (t, "開" if on and fx[k] else "關"))
 
     def set_paused(self, p):
         self.paused = p
@@ -2491,7 +2520,7 @@ class MainWindow(QWidget):
         big("shot", "shot", "截圖", self.screenshot)
         top.addSpacing(6)
         big("region", "region", "選取範圍", self.select_region)
-        big("cam", "cam", "攝影機", self.toggle_camera, checkable=True)
+        big("cam", "cam", "攝影機", lambda: self.toggle_camera(), checkable=True)
         big("draw", "pen", "畫筆", self.toggle_draw, checkable=True)
         top.addStretch()
         big("folder", "folder", "資料夾", self.open_folder)
@@ -2902,7 +2931,9 @@ class MainWindow(QWidget):
         self._sync_audio()
         scr = self.rect_screen(rect)
         self.bar.set_paused(False)
-        self.bar.btns["cam"].setChecked(bool(self.bubble and self.bubble.isVisible()))
+        rec.cam0 = bool(self.bubble and self.bubble.isVisible())
+        self.bar.btns["cam"].setChecked(rec.cam0)
+        self.bar.set_fx(rec.fx, rect is not None)
         self.bar.btns["shot"].setEnabled(rect is not None)
         self.bar.btns["draw"].setEnabled(rect is not None)
         self.bar.place(scr)
@@ -2949,12 +2980,16 @@ class MainWindow(QWidget):
 
     def _rec_finished(self, path, err):
         note = self.rec.gap_note() if self.rec else ""
+        cam0 = self.rec.cam0 if self.rec else False
         self.rec = None
         AskBox.dismiss()
         self._sync_audio()
         self.bar.hide()
         for b in self.bar.btns.values():
             b.setEnabled(True)
+        # 錄影中關掉或臨時打開的頭像，錄完（或重錄前）恢復成原本的樣子
+        if bool(self.bubble and self.bubble.isVisible()) != cam0 and (not cam0 or self.cam.currentData()):
+            self.toggle_camera()
         self.frame.set_recording(False)
         rb = self.tbtn["rec"]
         rb.setProperty("recording", False)
@@ -3011,6 +3046,10 @@ class MainWindow(QWidget):
             self.toggle_draw()
         elif key == "cam":
             self.toggle_camera()
+        elif key in ("clicks", "halo"):
+            if self.rec:
+                self.rec.fx[key] = not self.rec.fx[key]
+                self.bar.set_fx(self.rec.fx, self.rec.rect is not None)
         elif key == "shot":
             self.screenshot()
         elif self.draw is not None:
@@ -3058,6 +3097,7 @@ class MainWindow(QWidget):
         self.bar.show_draw_tools(True)
         self.tbtn["draw"].setChecked(True)
         if not self.rec:
+            self.bar.set_fx({}, False)
             self.bar.place(scr)
             self.bar.show()
             self.bar.time.setText("畫筆")
@@ -3076,9 +3116,16 @@ class MainWindow(QWidget):
             self.bar.hide()
 
     # ---------- 攝影機
-    def toggle_camera(self):
+    def toggle_camera(self, sure=False):
         if self.bubble and self.bubble.isVisible():
             self.bubble.close_bubble()
+            return
+        r = self.rec
+        if r and not r.cam0 and not sure:   # 原本沒打算露臉的錄影，打開前先問
+            self._cam_ui(False)
+            if r._frozen is None:
+                AskBox("正在錄影，要打開頭像嗎？", "打開後，攝影機拍到的你會錄進影片。", "打開", "不要變更",
+                       lambda: self.rec is r and r._frozen is None and self.toggle_camera(True), self.bar)
             return
         name = self.cam.currentData()
         if not name:
@@ -3267,7 +3314,7 @@ def main():
         _selftest(float(sys.argv[2]), sys.argv[3])
         return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Mingdao.ScreenRecorder.v4")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Mingdao.ScreenRecorder.v5")
     except Exception:
         pass
     av.logging.set_level(av.logging.ERROR)
