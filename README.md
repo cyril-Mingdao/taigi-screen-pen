@@ -4,4 +4,4 @@
 
 本網站之程式碼、版面與教案設計著作權屬詹宗龍所有，僅供非營利之教育教學使用。未經著作權人書面授權，不得重製、改作、散布或修改本網站之全部或一部分。
 
-例外：兩支 Windows 單機版程式與其原始碼不受上述限制，依各自的開源授權散布——台語螢幕畫筆單機版為 [AGPL-3.0](source/taigi-screen-pen-v2.10/LICENSE)，螢幕錄影單機版為 [GPL-3.0](source/screen-recorder-v4/LICENSE)。
+例外：兩支 Windows 單機版程式與其原始碼不受上述限制，依各自的開源授權散布——台語螢幕畫筆單機版為 [AGPL-3.0](source/taigi-screen-pen-v2.10/LICENSE)，螢幕錄影單機版為 [GPL-3.0](source/screen-recorder-v5/LICENSE)。
